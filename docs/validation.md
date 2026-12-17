@@ -1362,4 +1362,5 @@ Fixed, 17 Dec 2026, found running the checks on a Linux build of the plugin (not
   115092. The panel was following the player's clock ([55](#55-the-panel-on-the-players-own-clock)) and showed tick
   115092 (speed logged; limit from the code, not logged). The check ignores 3 ticks either side of a scope change.
   Without the history file the panel would use the logged pair (not tested). Panel and check unchanged.
-- **Not checked:** Windows. The detector is shared code.
+- **Windows:** CS2 1.42.0.2, Nuke ticks 8500 to 9300, two runs a build: `is_hit` on 8980, 8990 and 9107 to 9109
+  without the change, 8980 and 8990 with it.
