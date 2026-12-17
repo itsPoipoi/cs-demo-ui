@@ -1354,6 +1354,9 @@ Fixed, 17 Dec 2026, found running the checks on a Linux build of the plugin (not
   frames.
 - **After:** all four segments: hits real and found 78 of 78. Frames logged on Anubis, ticks 101600 to 102700, fed to
   the detector: 6 false marks without the change, none with it, the 4 real hits in both.
-- **Still failing:** one limit tick on Anubis (8,900 of 8,901): at tick 115088 the panel took the AWP's unscoped limit 4
-  ticks before the reference's switch. Not looked into.
+- **Still failing:** one limit tick on Anubis (8,900 of 8,901), tick 115088: the log has the AWP's unscoped limit with a
+  scoped speed. The pawn's scope flag showed the player's tick, 4 ahead of the speed's, and the shot that unscoped is on
+  115092. The panel was following the player's clock ([55](#55-the-panel-on-the-players-own-clock)) and showed tick
+  115092 (speed logged; limit from the code, not logged). The check ignores 3 ticks either side of a scope change.
+  Without the history file the panel would use the logged pair (not tested). Panel and check unchanged.
 - **Not checked:** Windows. The detector is shared code.
