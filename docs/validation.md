@@ -5,13 +5,14 @@ per-shot values. What each number means and what checks it: [measurement-spec.md
 
 ## Status
 
-9 Dec 2026.
+18 Dec 2026.
 
 - **Corpus:** the 15 demos that play on current CS2 (5 HLTV, 5 matchmaking, 5 FACEIT) pass every check: 64 segments,
   217,102 eligible ticks (3 Nov 2026, CS2 1.41.9.4 and 1.41.9.5). Later rules were checked on segments of the same
   demos; each finding gives its run.
 - **CS2 1.41.9.7** (11 Nov 2026): plays with CSDM's fix; two demos rechecked ([58](#58-cs2-14197-crashed-with-the-plugin)).
 - **CS2 1.42.0.1** (7 Dec 2026): needs no change; the same two demos rechecked ([68](#68-cs2-14201-needs-no-change)).
+- **CS2 1.42.0.2** (16 Dec 2026): needs no change; the same two demos rechecked ([76](#76-cs2-14202-needs-no-change)).
 - **Tests:** T3, T5, T6, T8 pass. T10 isn't covered ([9](#9-no-corpus-demo-tests-t10)).
 - **Open:** [38](#38-in-slow-motion-the-word-reads-in-air-a-fraction-of-a-tick-early) IN AIR a frame early in slow motion; [44](#44-how-long-a-punch-costs-the-shot) first-shot count after the camera leaves a dead
   player (also in v1.5.0); [52](#52-on-cs2-14196-the-hud-misread-the-aim-punch-of-live-judged-shots) state shown 4 ticks off on a FACEIT segment; [55](#55-the-panel-on-the-players-own-clock) hits and deaths early on
@@ -252,6 +253,7 @@ Test runs that aren't a finding's proof.
 | [73](#73-after-a-switch-the-stop-is-timed-by-the-gun) | After a switch, the stop is timed by the gun | Fixed | `hud_shots.cpp` |
 | [74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph) | After a death the graph lost its limit line, and a step back lost the graph | Fixed | `hud_panel_model.cpp`, `hud_history_store.cpp` |
 | [75](#75-fullscreen-windowed-below-the-monitors-resolution-hid-the-panel) | Fullscreen Windowed below the monitor's resolution hid the panel | Fixed | `overlay_windows.cpp` |
+| [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1325,3 +1327,21 @@ Fixed, 15 Dec 2026, on reports from several users after v1.17.1: the demo plays,
   its height and a second click hit Latency. The menu now grows round the cursor: at 1440x1080 4:3 stretched to
   1920x1080, three clicks on + and then five on −, the mouse still between clicks, log 110, 120, 130, then 120 down to
   80%, and no toggle is pressed.
+
+### 76. CS2 1.42.0.2 needs no change
+
+Checked, 18 Dec 2026.
+
+- **Question:** CS2 1.42.0.2 (16 Dec 2026, map fixes and "stability improvements") changed `client.dll`, `engine2.dll`,
+  `networksystem.dll`, `tier0.dll` and the DX11 renderer, and the launcher calls it newer than it knows. Does the panel
+  still read it right?
+- **Proof** (`m4/cs2-1.42.0.2`, 1x, the v1.17.2 release's `server.dll` `58641529`): the plugin logs "HUD fields: all
+  read", every schema offset as on 1.42.0.1. FURIA vs NaVi Nuke from 80400 passes every check without and with the
+  history file (4,810 and 4,798 ticks, 82 of 82 tally shots by their record). MM_2 from 86000 passes every check
+  without the history file and in 2 of 3 runs with it (1,416 ticks, 68 of 68).
+- The third MM_2 run skipped tick 86015 and judged its shot by speed (67 of 68), as runs did in
+  [58](#58-cs2-14197-crashed-with-the-plugin) and [68](#68-cs2-14201-needs-no-change). Everything else passed.
+- **Through the launcher** (`launcher-run`, the v1.17.2 zip): Nuke plays with the panel and TrueView, the demo is read
+  in 19 s and the history file lines up after the seek, clean-up complete.
+- **Not checked:** a demo recorded on 1.42.0.2.
+- **Change:** the launcher's checked version is 1.42.0.2.
