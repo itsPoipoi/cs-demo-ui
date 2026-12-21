@@ -254,7 +254,7 @@ Test runs that aren't a finding's proof.
 | [74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph) | After a death the graph lost its limit line, and a step back lost the graph | Fixed | `hud_panel_model.cpp`, `hud_history_store.cpp` |
 | [75](#75-fullscreen-windowed-below-the-monitors-resolution-hid-the-panel) | Fullscreen Windowed below the monitor's resolution hid the panel | Fixed | `overlay_windows.cpp` |
 | [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
-| [77](#77-with-a-knife-or-grenade-out-the-graph-lost-its-limit-line) | With a knife or grenade out the graph lost its limit line | Fixed | `hud_panel_model.cpp` |
+| [77](#77-with-a-knife-or-grenade-out-the-graph-lost-its-limit-line) | With a knife or grenade out the graph lost its limit line | Fixed | `hud_panel_model.cpp`, launcher `main.cpp` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1364,4 +1364,9 @@ M4A4's ticks still on the graph; it comes back with the M4A4.
   lines up (120 of 120 moving ticks), and TeSeS's hits at 45152, 45158 and 45557 are green, the shots `hud-history`
   flags (469 of the demo's 2,640 shots hit an enemy; 474 gun `player_hurt` events, none without a shot). Green comes
   only from the history file, and the launcher adds `+cl_demo_predict 2` whenever it reads the demo, so in his run the
-  demo wasn't read. Open until his launcher output says why.
+  demo wasn't read. The same run with `hud-history.exe` taken out shows both: "TrueView: Disabled - old demo", and
+  every shot mark white (`no-history.png`). Why his launcher didn't read it is open.
+- **Launcher message:** when the read can't start, the launcher now says that TrueView is off and shots that hit stay
+  white, besides the steps and summary it already named. A read that fails after CS2 has started leaves TrueView on,
+  so that message doesn't name it. In the run above: "hud-history.exe is missing next to hud-launcher.exe. No
+  TrueView, steps or summary this time, shots that hit stay white, and the graph starts empty after a seek."

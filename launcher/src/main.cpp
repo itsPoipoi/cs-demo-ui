@@ -50,7 +50,11 @@ void SayToWindow(const char* kind, const std::string& text) {
     }
 }
 
-constexpr const char* kNoWholeDemo = "No steps or summary this time, and the graph starts empty after a seek.";
+// A read that can't start also leaves CS2 without TrueView (Cs2CommandLine); one that fails later doesn't.
+constexpr const char* kNoWholeDemo =
+    "No TrueView, steps or summary this time, shots that hit stay white, and the graph starts empty after a seek.";
+constexpr const char* kNoWholeDemoAfterStart =
+    "No steps or summary this time, shots that hit stay white, and the graph starts empty after a seek.";
 
 std::string StartingLine(const char* game, const std::vector<std::wstring>& extra) {
     std::string line = std::string("Starting ") + game;
@@ -531,7 +535,7 @@ int PollHistory(HistoryJob* job) {
     if (code == 0 && FileExists(job->file)) {
         return (int)((GetTickCount64() - job->started + 500) / 1000);
     }
-    SayAs(kEventHistoryOff, std::string("Couldn't read the whole demo. ") + kNoWholeDemo);
+    SayAs(kEventHistoryOff, std::string("Couldn't read the whole demo. ") + kNoWholeDemoAfterStart);
     return -1;
 }
 
