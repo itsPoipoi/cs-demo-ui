@@ -50,11 +50,7 @@ void SayToWindow(const char* kind, const std::string& text) {
     }
 }
 
-// A read that can't start also leaves CS2 without TrueView (Cs2CommandLine); one that fails later doesn't.
-constexpr const char* kNoWholeDemo =
-    "No TrueView, steps or summary this time, shots that hit stay white, and the graph starts empty after a seek.";
-constexpr const char* kNoWholeDemoAfterStart =
-    "No steps or summary this time, shots that hit stay white, and the graph starts empty after a seek.";
+constexpr const char* kNeedsWholeDemo = "The panel needs it for TrueView, hits and steps.";
 
 std::string StartingLine(const char* game, const std::vector<std::wstring>& extra) {
     std::string line = std::string("Starting ") + game;
@@ -439,7 +435,7 @@ struct PluginEnvironment {
 
 bool LaunchGame(const GamePaths& paths, const std::wstring& demo, const std::vector<std::wstring>& extra,
                 const PluginEnvironment& plugin, PROCESS_INFORMATION* process, std::string* error) {
-    std::wstring commandLine = Cs2CommandLine(paths.exe, demo, extra, !plugin.historyFile.empty());
+    std::wstring commandLine = Cs2CommandLine(paths.exe, demo, extra);
     Say(StartingLine("CS2", extra));
     SetOrRemoveEnv(Widen(kHudEnvFollowPlayer),
                    plugin.followPlayer != 0 ? Widen(std::to_string(plugin.followPlayer)) : L"");
@@ -470,13 +466,16 @@ struct HistoryJob {
     std::wstring file;
     HANDLE process = nullptr;
     ULONGLONG started = 0;
+    bool isFailed = false;
 };
 
+// An empty file when the read can't start, said as a refusal.
 HistoryJob StartHistory(const std::wstring& demo, const std::wstring& dataFolder) {
     std::wstring folder = ExecutableFolder();
     std::wstring tool = folder + L"\\hud-history.exe";
     if (!FileExists(tool)) {
-        SayAs(kEventHistoryOff, "hud-history.exe is missing next to hud-launcher.exe. " + std::string(kNoWholeDemo));
+        SayAs(kEventRefused, "Error: hud-history.exe is missing next to hud-launcher.exe. Unzip cs-demo-ui again. " +
+                                 std::string(kNeedsWholeDemo));
         return {};
     }
     uint64_t size = 0;
@@ -484,9 +483,9 @@ HistoryJob StartHistory(const std::wstring& demo, const std::wstring& dataFolder
     std::string error;
     std::wstring cache = dataFolder + L"\\history";
     if (!FileSizeAndTime(demo, &size, &lastWrite) || !CreateFolderTree(cache, &error)) {
-        SayAs(kEventHistoryOff, "Couldn't read the whole demo (" +
-                                    (error.empty() ? std::string("the file can't be opened") : error) + "). " +
-                                    kNoWholeDemo);
+        SayAs(kEventRefused, "Error: the whole demo can't be read (" +
+                                 (error.empty() ? std::string("the file can't be opened") : error) + "). " +
+                                 kNeedsWholeDemo);
         return {};
     }
     std::wstring name = HistoryFileName(demo, size, lastWrite, HUD_HISTORY_SHA256);
@@ -515,7 +514,7 @@ HistoryJob StartHistory(const std::wstring& demo, const std::wstring& dataFolder
     PROCESS_INFORMATION process = {};
     if (!StartVerifiedProcess(tool, HUD_HISTORY_SHA256, commandLine, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS,
                               folder, &process, &error)) {
-        SayAs(kEventHistoryOff, "Couldn't read the whole demo (" + error + "). " + kNoWholeDemo);
+        SayAs(kEventRefused, "Error: the whole demo can't be read (" + error + "). " + kNeedsWholeDemo);
         return {};
     }
     CloseHandle(process.hThread);
@@ -535,7 +534,9 @@ int PollHistory(HistoryJob* job) {
     if (code == 0 && FileExists(job->file)) {
         return (int)((GetTickCount64() - job->started + 500) / 1000);
     }
-    SayAs(kEventHistoryOff, std::string("Couldn't read the whole demo. ") + kNoWholeDemoAfterStart);
+    job->isFailed = true;
+    SayAs(kEventRefused, std::string("Error: the whole demo couldn't be read, so CS2 was closed. ") + kNeedsWholeDemo +
+                             " A newer cs-demo-ui may read it.");
     return -1;
 }
 
@@ -1301,20 +1302,24 @@ int Run(int argc, wchar_t** argv) {
         return 1;
     }
 
+    HistoryJob history = StartHistory(demo, dataFolder);
+    if (history.file.empty()) {
+        return 1;
+    }
+    if (history.process != nullptr) {
+        SayAs(kEventHistoryReading, "Reading the whole demo while CS2 starts.");
+    }
     std::string sessionId, error;
     if (!InstallSession(paths, pluginSource, HUD_PLUGIN_SHA256, env, &sessionId, &error)) {
         SayAs(kEventRefused, "Error: " + error);
+        StopHistory(&history);
         return std::max(Restore(paths, env, kLockWaitSeconds), 1);
     }
     SayAs(kEventInstalled, "Added the HUD until the game closes.");
     if (IsStopRequested()) {
         Say("Stopped before CS2 started.");
+        StopHistory(&history);
         return std::max(Restore(paths, env, kLockWaitSeconds), 1);
-    }
-
-    HistoryJob history = StartHistory(demo, dataFolder);
-    if (history.process != nullptr) {
-        SayAs(kEventHistoryReading, "Reading the whole demo while CS2 starts.");
     }
     LogTail log;
     StartLogTail(&log, paths.log);
@@ -1337,6 +1342,9 @@ int Run(int argc, wchar_t** argv) {
             SayAs(kEventHistoryReady, "Read the whole demo in " + std::to_string(seconds) +
                                           " s: after a seek, the graph shows the seconds before it.");
         }
+        for (const ProcessInfo& running : history.isFailed ? RunningFrom(paths.exe) : std::vector<ProcessInfo>()) {
+            EndProcess(running.pid);
+        }
         PollLogTail(&log);
         if (!log.isReading) {
             EndGameIfPluginBlocked(&load, paths.exe, "CS2");
@@ -1356,7 +1364,7 @@ int Run(int argc, wchar_t** argv) {
     }
     SayAs(kEventClosed, end == WatchEnd::Exited ? "CS2 closed. Removing the HUD." : "Removing the HUD.");
     int code = Restore(paths, env, kLockWaitAfterCs2Seconds);
-    if (load.isBlocked) {
+    if (load.isBlocked || history.isFailed) {
         return std::max(code, 1);
     }
     SaySummary(history.file, follow, demo, dataFolder);

@@ -32,7 +32,7 @@ Nothing goes into CS2 by hand: cs-demo-ui adds the HUD when a demo starts and re
 In CS2, the demo controls at the bottom of the screen pause, change speed and pick the round and the player.
 
 - **Camera:** starts on the player picked in the window if they're in the demo, and comes back to them at the next round after they die, and after a seek. Picking a living player with CS2's controls, or jumping to someone's shot, follows them instead.
-- **Reading the whole demo:** cs-demo-ui reads the demo while CS2 starts (about 20 s for a long one). After that the graph shows the seconds before any seek or player switch, and the steps and score work.
+- **Reading the whole demo:** cs-demo-ui reads the demo while CS2 starts (about 20 s for a long one). After that the graph shows the seconds before any seek or player switch, and the steps and score work. A demo it can't read doesn't play: without the read there's no TrueView, no green hits and no steps, so it says why and closes CS2 if it had started.
 - **TrueView:** cs-demo-ui turns on CS2's TrueView, which draws the followed player as they saw themselves, a few ticks ahead of the server. The panel follows that tick once the demo is read. To turn it off: [console version](#console-version).
 - **Free camera:** with no player on screen the panel is hidden. Move the cursor to its place to bring it back, e.g. to move it.
 - **Pause** keeps the graph. A pause in slow motion resumes at that speed; pick 1x on the speed bar for normal speed.
@@ -266,7 +266,8 @@ These refuse in both:
 | `the game can't play demos from a path with non-English characters` | Move or rename the demo, e.g. to `C:\demos\match.dem`. |
 | `don't run hud-launcher as administrator` or `Steam is running as administrator` | Start it normally, and Steam too. |
 | `CS Demo Manager's plugin is still in CS2` | Close CS2 from CS Demo Manager so it removes its plugin, then try again. |
-| `server.dll is missing` | Unzip the release again and keep all its files in one folder. |
+| `server.dll is missing` or `hud-history.exe is missing` | Unzip the release again and keep all its files in one folder. |
+| `the whole demo can't be read` or `couldn't be read` | Check for a newer cs-demo-ui: a CS2 update may have changed the demo format. |
 | `hud-launcher.exe is from another cs-demo-ui version` | Unzip the release again: `cs-demo-ui.exe` runs only the `hud-launcher.exe` of its own release. |
 | `cs-demo-ui is already playing a demo` | One demo at a time: close the game it started first. |
 

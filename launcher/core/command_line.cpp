@@ -122,10 +122,9 @@ bool SetsConvar(const std::vector<std::wstring>& extra, const std::wstring& conv
     return false;
 }
 
-std::wstring Cs2CommandLine(const std::wstring& exe, const std::wstring& demo, const std::vector<std::wstring>& extra,
-                            bool trueView) {
+std::wstring Cs2CommandLine(const std::wstring& exe, const std::wstring& demo, const std::vector<std::wstring>& extra) {
     std::wstring commandLine = QuoteArgument(exe, true) + L" " + kInsecure + L" -novid";
-    if (trueView && !SetsConvar(extra, kDemoPredict)) {
+    if (!SetsConvar(extra, kDemoPredict)) {
         commandLine += std::wstring(L" ") + kDemoPredict + L" 2";
     }
     commandLine += L" +playdemo " + QuoteArgument(demo, true);

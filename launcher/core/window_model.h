@@ -19,7 +19,7 @@ bool ParseScore(const std::string& text, WindowScore* score);
 int ScorePercent(int part, int whole);
 
 struct SessionView {
-    enum class History { None, Reading, Ready, Off };
+    enum class History { None, Reading, Ready };
 
     std::vector<std::string> log;
     bool isInstalled = false;
@@ -29,7 +29,6 @@ struct SessionView {
     bool isClean = false;
     bool hasRecordings = false;
     History history = History::None;
-    std::string historyText;
     std::string wait;
     std::string question;
     std::vector<std::string> warnings;

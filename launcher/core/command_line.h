@@ -16,8 +16,7 @@ inline constexpr wchar_t kDemoPredict[] = L"+cl_demo_predict";
 
 bool SetsConvar(const std::vector<std::wstring>& extra, const std::wstring& convar);
 
-std::wstring Cs2CommandLine(const std::wstring& exe, const std::wstring& demo, const std::vector<std::wstring>& extra,
-                            bool trueView);
+std::wstring Cs2CommandLine(const std::wstring& exe, const std::wstring& demo, const std::vector<std::wstring>& extra);
 
 std::wstring CsgoCommandLine(const std::wstring& exe, const std::wstring& demo, const std::vector<std::wstring>& extra);
 

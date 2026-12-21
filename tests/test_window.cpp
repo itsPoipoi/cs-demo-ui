@@ -127,6 +127,26 @@ TEST_CASE("window: the score leads the summary, its numbers stay out of the log"
     CHECK_FALSE(ParseScore("0 0 0 0 0 0 your", &score));
 }
 
+TEST_CASE("window: a failed read leaves only its refusal") {
+    SessionView view = Feed({{kEventHistoryReading, "Reading the whole demo while CS2 starts."},
+                             {kEventInstalled, "Added the HUD until the game closes."},
+                             {kEventRunning, "CS2 is running."},
+                             {kEventRefused, "Error: the whole demo couldn't be read, so CS2 was closed."}});
+    std::vector<WindowRow> rows = ProgressRows(view, "CS2");
+    REQUIRE(rows.size() == 1);
+    CHECK(rows[0].mark == RowMark::Problem);
+    CHECK(rows[0].text == "The whole demo couldn't be read, so CS2 was closed.");
+
+    view.Apply({kEventClosed, "CS2 closed. Removing the HUD."});
+    view.Apply({kEventClean, "CS2 is back to normal."});
+    view.Finish(1);
+    rows = OutcomeRows(view, "CS2", false);
+    REQUIRE(rows.size() == 1);
+    CHECK(rows[0].text == "The whole demo couldn't be read, so CS2 was closed.");
+    CHECK(ProgressRows(Feed({{kEventRefused, "Error: hud-history.exe is missing next to hud-launcher.exe."}}), "CS2")[0]
+              .text == "hud-history.exe is missing next to hud-launcher.exe.");
+}
+
 TEST_CASE("window: refusals, stops and what's left behind") {
     SessionView refused = Feed({{kEventRefused, "Not starting: demo not found: C:\\x.dem"}});
     refused.Finish(1);

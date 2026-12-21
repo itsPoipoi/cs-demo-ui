@@ -1360,13 +1360,19 @@ M4A4's ticks still on the graph; it comes back with the M4A4.
   `m4\jeff-2026-12-21` (`compare.png`): at 45250 (incendiary), 45460 (smoke) and 45640 (knife) v1.17.2 draws no line
   and this build the M4A4's 77; at 45190 (M4A4) both draw the same. The speed curves are the same height in both.
 - **His other two reports, same video,** don't reproduce through the launcher: white marks on hits, and "TrueView:
-  Disabled - old demo" with `cl_demo_predict` at 1. v1.17.2 shows "TrueView: Active - old demo", the history file
-  lines up (120 of 120 moving ticks), and TeSeS's hits at 45152, 45158 and 45557 are green, the shots `hud-history`
-  flags (469 of the demo's 2,640 shots hit an enemy; 474 gun `player_hurt` events, none without a shot). Green comes
-  only from the history file, and the launcher adds `+cl_demo_predict 2` whenever it reads the demo, so in his run the
-  demo wasn't read. The same run with `hud-history.exe` taken out shows both: "TrueView: Disabled - old demo", and
-  every shot mark white (`no-history.png`). Why his launcher didn't read it is open.
-- **Launcher message:** when the read can't start, the launcher now says that TrueView is off and shots that hit stay
-  white, besides the steps and summary it already named. A read that fails after CS2 has started leaves TrueView on,
-  so that message doesn't name it. In the run above: "hud-history.exe is missing next to hud-launcher.exe. No
-  TrueView, steps or summary this time, shots that hit stay white, and the graph starts empty after a seek."
+  Disabled - old demo" with `cl_demo_predict` at 1. v1.17.2 shows "TrueView: Active - old demo", the history file lines
+  up (120 of 120 moving ticks), and TeSeS's hits at 45152, 45158 and 45557 are green, the shots `hud-history` flags (469
+  of the demo's 2,640 shots hit an enemy; 474 gun `player_hurt` events, none without a shot). Green comes only from the
+  history file, and the launcher adds `+cl_demo_predict 2` whenever it reads the demo, so in his run the demo wasn't
+  read. The same run with `hud-history.exe` taken out shows both: "TrueView: Disabled - old demo", and every shot mark
+  white (`no-history.png`). His second video shows CS2's console suggesting `cl_demo_predict 1`, and his launcher's log
+  (v1.17.2) names the cause: "hud-history.exe is missing next to hud-launcher.exe.", shown as a warning while CS2
+  started anyway. Windows Defender (signatures 1.467.110.0, cloud protection on) finds nothing in v1.17.2's files, so
+  what removed it on his PC is open.
+- **No demo without the read:** without TrueView, hits and steps the panel shows less than it seems to, so the launcher
+  now starts the read before it installs anything and refuses the demo, saying why, when the read can't start. A read
+  that fails while CS2 runs ends CS2. Through this build's launcher (`hud-launcher.exe` `FD051102`, `server.dll`
+  `0987B7B1`), run data in the same folder: without `hud-history.exe` it refused in under a second, before installing
+  anything, and CS2 didn't start (`run-e-missing`). With the read ended once CS2 ran, it ended CS2 within 5 s, said why,
+  removed the HUD and exited with 1 (`run-f-late`). The normal run read the demo in 17 s, with "TrueView: Active - old
+  demo", TeSeS's hits green and the M4A4's 77 kept with the smoke out (`run-d-normal`, `normal-d.png`).

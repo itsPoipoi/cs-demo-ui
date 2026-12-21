@@ -12,7 +12,6 @@ inline constexpr const char* kEventRunning = "running";
 inline constexpr const char* kEventHud = "hud";
 inline constexpr const char* kEventHistoryReading = "history-reading";
 inline constexpr const char* kEventHistoryReady = "history-ready";
-inline constexpr const char* kEventHistoryOff = "history-off";
 inline constexpr const char* kEventClosed = "closed";
 inline constexpr const char* kEventClean = "clean";
 inline constexpr const char* kEventNotClean = "not-clean";

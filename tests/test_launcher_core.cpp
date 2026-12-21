@@ -138,8 +138,7 @@ TEST_CASE("-insecure must be its own argument") {
 }
 
 TEST_CASE("the command line CS2 starts with") {
-    std::wstring commandLine =
-        Cs2CommandLine(L"C:\\Program Files\\cs2.exe", L"C:\\my demos\\a.dem", {L"-sw", L"x y"}, true);
+    std::wstring commandLine = Cs2CommandLine(L"C:\\Program Files\\cs2.exe", L"C:\\my demos\\a.dem", {L"-sw", L"x y"});
     CHECK(commandLine ==
           L"\"C:\\Program Files\\cs2.exe\" -insecure -novid +cl_demo_predict 2 +playdemo "
           L"\"C:\\my demos\\a.dem\" -sw \"x y\"");
@@ -148,12 +147,11 @@ TEST_CASE("the command line CS2 starts with") {
     REQUIRE(arguments.size() == 9);
     CHECK(arguments[6] == L"C:\\my demos\\a.dem");
     CHECK(arguments[8] == L"x y");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {}, false) == L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\"");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict", L"0"}, true) ==
+    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict", L"0"}) ==
           L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" +cl_demo_predict 0");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+CL_Demo_Predict", L"0"}, true) ==
+    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+CL_Demo_Predict", L"0"}) ==
           L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" +CL_Demo_Predict 0");
-    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict 1"}, true) ==
+    CHECK(Cs2CommandLine(L"cs2.exe", L"a.dem", {L"+cl_demo_predict 1"}) ==
           L"\"cs2.exe\" -insecure -novid +playdemo \"a.dem\" \"+cl_demo_predict 1\"");
     CHECK(SetsConvar({L"+cl_demo_predict_x", L"1"}, kDemoPredict) == false);
     CHECK(SetsConvar({L"-sw", L"+cl_demo_predict"}, kDemoPredict));
