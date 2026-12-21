@@ -254,6 +254,7 @@ Test runs that aren't a finding's proof.
 | [74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph) | After a death the graph lost its limit line, and a step back lost the graph | Fixed | `hud_panel_model.cpp`, `hud_history_store.cpp` |
 | [75](#75-fullscreen-windowed-below-the-monitors-resolution-hid-the-panel) | Fullscreen Windowed below the monitor's resolution hid the panel | Fixed | `overlay_windows.cpp` |
 | [76](#76-cs2-14202-needs-no-change) | CS2 1.42.0.2 needs no change | Checked | |
+| [77](#77-with-a-knife-or-grenade-out-the-graph-lost-its-limit-line) | With a knife or grenade out the graph lost its limit line | Fixed | `hud_panel_model.cpp`, launcher `main.cpp` |
 
 ### 1. Keys ran 4 ticks ahead of the speed
 
@@ -1345,3 +1346,27 @@ Checked, 18 Dec 2026.
   in 19 s and the history file lines up after the seek, clean-up complete.
 - **Not checked:** a demo recorded on 1.42.0.2.
 - **Change:** the launcher's checked version is 1.42.0.2.
+
+### 77. With a knife or grenade out the graph lost its limit line
+
+Fixed, 21 Dec 2026, on Jeff's video of that day: TeSeS takes out a smoke and his M4A4's dashed line goes, with the
+M4A4's ticks still on the graph; it comes back with the M4A4.
+
+- **Line:** as after a death ([74](#74-after-a-death-the-graph-lost-its-limit-line-and-a-step-back-lost-the-graph)),
+  the graph keeps the newest gun tick's limit while a knife, grenade or other item without one is out
+  (`HudGraphLimitOf`). The scale stays the item's, 250 u/s, so knife speeds aren't cut off.
+- **In game,** Jeff's demo (Aurora, Dust2, 5 Dec 2026, an old demo to CS2 1.42.0.2), each build through its own
+  launcher (`server.dll` `58641529` and a local build of this change, `908CF606`), following TeSeS, run data
+  `m4\jeff-2026-12-21` (`compare.png`): at 45250 (incendiary), 45460 (smoke) and 45640 (knife) v1.17.2 draws no line
+  and this build the M4A4's 77; at 45190 (M4A4) both draw the same. The speed curves are the same height in both.
+- **His other two reports, same video,** don't reproduce through the launcher: white marks on hits, and "TrueView:
+  Disabled - old demo" with `cl_demo_predict` at 1. v1.17.2 shows "TrueView: Active - old demo", the history file
+  lines up (120 of 120 moving ticks), and TeSeS's hits at 45152, 45158 and 45557 are green, the shots `hud-history`
+  flags (469 of the demo's 2,640 shots hit an enemy; 474 gun `player_hurt` events, none without a shot). Green comes
+  only from the history file, and the launcher adds `+cl_demo_predict 2` whenever it reads the demo, so in his run the
+  demo wasn't read. The same run with `hud-history.exe` taken out shows both: "TrueView: Disabled - old demo", and
+  every shot mark white (`no-history.png`). Why his launcher didn't read it is open.
+- **Launcher message:** when the read can't start, the launcher now says that TrueView is off and shots that hit stay
+  white, besides the steps and summary it already named. A read that fails after CS2 has started leaves TrueView on,
+  so that message doesn't name it. In the run above: "hud-history.exe is missing next to hud-launcher.exe. No
+  TrueView, steps or summary this time, shots that hit stay white, and the graph starts empty after a seek."

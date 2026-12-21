@@ -205,7 +205,7 @@ TEST_CASE("Graph limit: after a death, the gun's while its ticks are on the grap
     CHECK_FALSE(HudGraphLimitOf(*frame, 640).showsThreshold);
 }
 
-TEST_CASE("Graph limit: a scoped AWP's own, and none for a knife while alive") {
+TEST_CASE("Graph limit: a scoped AWP's own, and a knife keeps the gun's line in its own scale") {
     auto frame = std::make_unique<HudPanelFrame>();
     frame->hasPlayer = true;
     int shownTick = -1;
@@ -217,6 +217,8 @@ TEST_CASE("Graph limit: a scoped AWP's own, and none for a knife while alive") {
     frame->isAlive = true;
     HudShowReading(Holding(102, 0.f, 42), &shownTick, frame.get());
     HudGraphLimit knife = HudGraphLimitOf(*frame, 640);
-    CHECK_FALSE(knife.showsThreshold);
+    CHECK(knife.showsThreshold);
+    CHECK(knife.threshold == GetHudAccuracyThreshold(100.f));
     CHECK(knife.maxSpeed == 0.f);
+    CHECK_FALSE(HudGraphLimitOf(*frame, 2).showsThreshold);
 }

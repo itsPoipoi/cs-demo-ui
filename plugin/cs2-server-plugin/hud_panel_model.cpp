@@ -217,17 +217,19 @@ const char* HudWeaponDisplayName(const char* className) {
     return strncmp(className, "weapon_", 7) == 0 ? className + 7 : className;
 }
 
+// Dead or with a knife or grenade out, the graph keeps the line of the newest gun tick on it. Dead, it keeps that gun's
+// scale; alive, the scale of the item in hand.
 HudGraphLimit HudGraphLimitOf(const HudPanelFrame& frame, int shownTicks) {
     if (frame.showsThreshold) {
         return {frame.maxSpeed, frame.threshold, frame.hasPlayer};
     }
-    if (!frame.hasPlayer || frame.isAlive) {
+    if (!frame.hasPlayer) {
         return {};
     }
     for (int age = 0; age < shownTicks; age++) {
         const HudHistorySample* sample = frame.history.At(frame.history.NewestTick() - age);
         if (sample != nullptr && sample->isDrawn && sample->showsThreshold) {
-            return {sample->maxSpeed, GetHudAccuracyThreshold(sample->maxSpeed), true};
+            return {frame.isAlive ? 0.f : sample->maxSpeed, GetHudAccuracyThreshold(sample->maxSpeed), true};
         }
     }
     return {};
