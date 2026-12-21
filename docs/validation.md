@@ -1365,11 +1365,10 @@ M4A4's ticks still on the graph; it comes back with the M4A4.
   of the demo's 2,640 shots hit an enemy; 474 gun `player_hurt` events, none without a shot). Green comes only from the
   history file, and the launcher adds `+cl_demo_predict 2` whenever it reads the demo, so in his run the demo wasn't
   read. The same run with `hud-history.exe` taken out shows both: "TrueView: Disabled - old demo", and every shot mark
-  white (`no-history.png`). His second video shows CS2's console suggesting `cl_demo_predict 1`, so CS2 didn't get the
-  launcher's `+cl_demo_predict 2`: either the read never started (`hud-history.exe` missing, not the build the launcher
-  accepts, or blocked from starting, or the demo couldn't be opened), or the launcher didn't start that CS2. Windows
-  Defender (signatures 1.467.110.0, cloud protection on) finds nothing in v1.17.2's files. Which it was on his PC is
-  open.
+  white (`no-history.png`). His second video shows CS2's console suggesting `cl_demo_predict 1`, and his launcher's log
+  (v1.17.2) names the cause: "hud-history.exe is missing next to hud-launcher.exe.", shown as a warning while CS2
+  started anyway. Windows Defender (signatures 1.467.110.0, cloud protection on) finds nothing in v1.17.2's files, so
+  what removed it on his PC is open.
 - **No demo without the read:** without TrueView, hits and steps the panel shows less than it seems to, so the launcher
   now starts the read before it installs anything and refuses the demo, saying why, when the read can't start. A read
   that fails while CS2 runs ends CS2. Through this build's launcher (`hud-launcher.exe` `FD051102`, `server.dll`
