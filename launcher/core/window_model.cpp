@@ -45,6 +45,9 @@ void SessionView::Apply(const EventLine& event) {
         warnings.push_back(event.text);
     } else if (kind == kEventRefused) {
         refusals.push_back(event.text);
+        if (history == History::Reading) {
+            history = History::None;
+        }
     } else if (kind == kEventInstalled) {
         isInstalled = true;
     } else if (kind == kEventRunning) {
@@ -55,13 +58,8 @@ void SessionView::Apply(const EventLine& event) {
         isClosed = true;
     } else if (kind == kEventHistoryReading) {
         history = History::Reading;
-        historyText = event.text;
     } else if (kind == kEventHistoryReady) {
         history = History::Ready;
-        historyText = event.text;
-    } else if (kind == kEventHistoryOff) {
-        history = History::Off;
-        historyText = event.text;
     } else if (kind == kEventClean) {
         isClean = true;
     } else if (kind == kEventNotClean) {
@@ -111,7 +109,7 @@ std::vector<WindowRow> ProgressRows(const SessionView& view, const std::string& 
     }
     if (view.isHudRunning) {
         rows.push_back({RowMark::Done, "HUD running in " + game});
-    } else if (view.isRunning) {
+    } else if (view.isRunning && view.refusals.empty()) {
         rows.push_back({RowMark::Busy, game + " is loading the demo"});
     } else if (view.isInstalled && view.refusals.empty()) {
         rows.push_back({RowMark::Busy, "Starting " + game});
@@ -120,8 +118,6 @@ std::vector<WindowRow> ProgressRows(const SessionView& view, const std::string& 
     }
     if (view.history == SessionView::History::Reading) {
         rows.push_back({RowMark::Busy, "Reading the whole demo"});
-    } else if (view.history == SessionView::History::Off) {
-        rows.push_back({RowMark::Warning, view.historyText});
     }
     for (const std::string& warning : view.warnings) {
         rows.push_back({RowMark::Warning, warning});
