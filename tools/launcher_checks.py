@@ -273,6 +273,74 @@ class LauncherChecks(unittest.TestCase):
         self.assertEqual(own.read_bytes(), b"the player's own file")
 
 
+class StartupInfo(ctypes.Structure):
+    _fields_ = [("cb", wintypes.DWORD), ("reserved", wintypes.LPWSTR), ("desktop", wintypes.LPWSTR),
+                ("title", wintypes.LPWSTR), ("sizes", wintypes.DWORD * 7), ("flags", wintypes.DWORD),
+                ("show_window", wintypes.WORD), ("reserved_size", wintypes.WORD), ("reserved_bytes", ctypes.c_void_p),
+                ("std_handles", wintypes.HANDLE * 3)]
+
+
+class ProcessInformation(ctypes.Structure):
+    _fields_ = [("process", wintypes.HANDLE), ("thread", wintypes.HANDLE), ("ids", wintypes.DWORD * 2)]
+
+
+class SidAndAttributes(ctypes.Structure):
+    _fields_ = [("sid", ctypes.c_void_p), ("attributes", wintypes.DWORD)]
+
+
+def without_administrator_rights():
+    """Runs this script again as the same user, not elevated, for its exit code: the launcher refuses administrators, and
+    GitHub's runner is one."""
+    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetStdHandle.restype = wintypes.HANDLE
+
+    def check(ok):
+        if not ok:
+            raise ctypes.WinError(ctypes.get_last_error())
+
+    level, token = wintypes.HANDLE(), wintypes.HANDLE()
+    check(advapi.SaferCreateLevel(2, 0x20000, 1, ctypes.byref(level), None))  # SAFER_LEVELID_NORMALUSER
+    check(advapi.SaferComputeTokenFromLevel(level, None, ctypes.byref(token), 0, None))
+
+    # What the new process makes would otherwise belong to the administrators, out of its own reach.
+    size = wintypes.DWORD()
+    advapi.GetTokenInformation(token, 1, None, 0, ctypes.byref(size))  # TokenUser
+    user = ctypes.create_string_buffer(size.value)
+    check(advapi.GetTokenInformation(token, 1, user, size, ctypes.byref(size)))
+    user_sid = ctypes.c_void_p(SidAndAttributes.from_buffer(user).sid)
+    check(advapi.SetTokenInformation(token, 4, ctypes.byref(user_sid), ctypes.sizeof(user_sid)))  # TokenOwner
+    sid_text = wintypes.LPWSTR()
+    check(advapi.ConvertSidToStringSidW(user_sid, ctypes.byref(sid_text)))
+    descriptor, dacl = ctypes.c_void_p(), ctypes.c_void_p()
+    present, defaulted = wintypes.BOOL(), wintypes.BOOL()
+    check(advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW(
+        f"D:(A;;GA;;;SY)(A;;GA;;;{sid_text.value})", 1, ctypes.byref(descriptor), None))
+    check(advapi.GetSecurityDescriptorDacl(descriptor, ctypes.byref(present), ctypes.byref(dacl),
+                                           ctypes.byref(defaulted)))
+    check(advapi.SetTokenInformation(token, 6, ctypes.byref(dacl), ctypes.sizeof(dacl)))  # TokenDefaultDacl
+
+    medium = ctypes.c_void_p()
+    check(advapi.ConvertStringSidToSidW("S-1-16-8192", ctypes.byref(medium)))
+    label = SidAndAttributes(medium, 0x20)  # SE_GROUP_INTEGRITY
+    check(advapi.SetTokenInformation(token, 25, ctypes.byref(label), ctypes.sizeof(label)))  # TokenIntegrityLevel
+
+    startup = StartupInfo(cb=ctypes.sizeof(StartupInfo), flags=0x100)  # STARTF_USESTDHANDLES
+    for i, handle in enumerate((-10, -11, -12)):
+        startup.std_handles[i] = kernel.GetStdHandle(handle)
+        kernel.SetHandleInformation(wintypes.HANDLE(startup.std_handles[i]), 1, 1)
+    command = subprocess.list2cmdline([sys.executable, "-I", str(Path(__file__).resolve()), *sys.argv[1:]])
+    started = ProcessInformation()
+    check(advapi.CreateProcessAsUserW(token, None, ctypes.create_unicode_buffer(command), None, None, True, 0, None, None,
+                                      ctypes.byref(startup), ctypes.byref(started)))
+    kernel.WaitForSingleObject(wintypes.HANDLE(started.process), 0xFFFFFFFF)
+    code = wintypes.DWORD()
+    check(kernel.GetExitCodeProcess(wintypes.HANDLE(started.process), ctypes.byref(code)))
+    return code.value
+
+
 if __name__ == "__main__":
+    if ctypes.windll.shell32.IsUserAnAdmin():
+        sys.exit(without_administrator_rights())
     sys.stdout.reconfigure(encoding="utf-8")
     unittest.main()
