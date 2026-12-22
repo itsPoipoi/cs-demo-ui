@@ -294,14 +294,16 @@ def without_administrator_rights():
     advapi = ctypes.WinDLL("advapi32", use_last_error=True)
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.GetStdHandle.restype = wintypes.HANDLE
+    kernel.GetCurrentProcess.restype = wintypes.HANDLE
 
     def check(ok):
         if not ok:
             raise ctypes.WinError(ctypes.get_last_error())
 
-    level, token = wintypes.HANDLE(), wintypes.HANDLE()
-    check(advapi.SaferCreateLevel(2, 0x20000, 1, ctypes.byref(level), None))  # SAFER_LEVELID_NORMALUSER
-    check(advapi.SaferComputeTokenFromLevel(level, None, ctypes.byref(token), 0, None))
+    # LUA_TOKEN: a SaferComputeTokenFromLevel token has no administrator rights either, but still counts as elevated.
+    own, token = wintypes.HANDLE(), wintypes.HANDLE()
+    check(advapi.OpenProcessToken(wintypes.HANDLE(kernel.GetCurrentProcess()), 0x8B, ctypes.byref(own)))
+    check(advapi.CreateRestrictedToken(own, 0x4, 0, None, 0, None, 0, None, ctypes.byref(token)))
 
     # What the new process makes would otherwise belong to the administrators, out of its own reach.
     size = wintypes.DWORD()
